@@ -43,6 +43,7 @@ Group "Agent Team" (Topics)
 | `/reset` | trong topic | Xoá context, giữ nguyên code |
 | `/resume` (`<id>`) | trong topic | Liệt kê session gần đây trong thư mục topic (kể cả session mở từ terminal) và bấm để chuyển |
 | `/sid` | trong topic | In lệnh `cd … && claude -r <id>` để mở tiếp session trên máy |
+| `/model` (`fable`/`opus`/`sonnet`/`haiku`/`default`) | trong topic | Đổi model riêng cho topic, giữ nguyên context |
 | `/mode` (`auto`/`accept`/`bypass`/`plan`) | trong topic | Đổi chế độ quyền riêng cho topic |
 | `/rename Tên mới` | trong topic | Đổi tên topic (đổi tay trên Telegram cũng được, bot tự cập nhật) |
 | `/exit` | trong topic | Dừng task, xoá session và xoá luôn topic (thư mục code giữ nguyên) |

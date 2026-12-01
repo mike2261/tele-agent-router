@@ -192,7 +192,7 @@ async function askSide(topic, question) {
     "--disallowedTools", "Agent", "Task", "Edit", "Write", "NotebookEdit",
     ...SETTINGS_ARGS,
   ];
-  if (MODEL) args.push("--model", MODEL);
+  if (topic.model || MODEL) args.push("--model", topic.model || MODEL);
   const { out } = await runCapture(CLAUDE_BIN, args, topic.cwd, 300000, question);
   let r;
   try { r = JSON.parse(out.slice(out.indexOf("{"))); } catch {}
@@ -218,7 +218,7 @@ async function runClaude(topic, prompt) {
   ];
   if (topic.started) args.push("--resume", topic.sessionId);
   else args.push("--session-id", topic.sessionId);
-  if (MODEL) args.push("--model", MODEL);
+  if (topic.model || MODEL) args.push("--model", topic.model || MODEL);
   // Claude CLI bỏ qua allow-list của project chưa "trust" ở chế độ -p, nên truyền allow-list
   // từ TEMPLATE_DIR (file của chính mình, không phải của repo lạ) qua cờ --allowedTools.
   const allow = [...TEMPLATE_ALLOW];
@@ -374,6 +374,22 @@ bot.command("new", async (ctx) => {
 });
 
 // /rename Tên mới → đổi tên topic (giữ emoji)
+// /model [fable|opus|sonnet|haiku|<model id>|default] → model riêng cho topic này.
+// Không chuyển /model cho CLI: mỗi lượt là một tiến trình mới nên đổi ở CLI chỉ có tác dụng đúng lượt đó.
+bot.command("model", async (ctx) => {
+  const topic = db.topics[ctx.message?.message_thread_id];
+  if (!topic) return ctx.reply("Gõ /model trong một topic.");
+  const arg = ctx.match?.trim();
+  if (!arg) {
+    return send(topic, `Model: ${topic.model || MODEL || "mặc định của Claude Code"}${topic.model ? "" : " (mặc định)"}\n` +
+      "/model fable | opus | sonnet | haiku\n/model <model id>, vd claude-sonnet-5-5\n/model default: về mặc định");
+  }
+  if (!/^[\w.\-\[\]]+$/.test(arg)) return send(topic, "Tên model không hợp lệ.");
+  topic.model = arg.toLowerCase() === "default" ? undefined : arg;
+  save();
+  await send(topic, `🧠 Model: ${topic.model || MODEL || "mặc định của Claude Code"}. Áp dụng từ lượt tiếp theo, giữ nguyên context.`);
+});
+
 // /mode [auto|acceptEdits|bypassPermissions|plan] → chế độ quyền riêng cho topic này
 const MODES = { auto: "auto", accept: "acceptEdits", acceptedits: "acceptEdits", bypass: "bypassPermissions",
   bypasspermissions: "bypassPermissions", plan: "plan", default: null };
@@ -648,6 +664,7 @@ await bot.api.setMyCommands([
   { command: "exit", description: "Đóng session và xoá topic này" },
   { command: "rename", description: "Đổi tên topic này" },
   { command: "mode", description: "Chế độ quyền của topic (auto/accept/bypass/plan)" },
+  { command: "model", description: "Đổi model cho topic (fable/opus/sonnet/haiku)" },
   { command: "resume", description: "Chọn session khác (kể cả mở từ terminal)" },
   { command: "sid", description: "Lệnh claude -r để mở session này trên máy" },
   { command: "context", description: "Xem context của session này" },
